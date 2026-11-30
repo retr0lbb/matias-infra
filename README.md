@@ -63,3 +63,6 @@ Se falhar antes da troca, nada muda. Se falhar depois, volta sozinho.
 (containers `mtest-*`, rede `mtest_net`, porta `18080`) com apps de mentira.
 Não encosta na produção. O workflow `test-deploy` roda isso a cada PR que mexa
 no script, nos testes ou nos composes.
+
+
+nimrod

@@ -5,12 +5,6 @@ name: test-deploy
 # que e efemero e tem Docker, entao nao arrisca a producao.
 on:
   pull_request:
-    paths:
-      - deploy.sh
-      - tests/**
-      - compose*.yml
-      - compose*.yaml
-      - .github/workflows/test-deploy.yml
   push:
     branches: [main]
     paths:
