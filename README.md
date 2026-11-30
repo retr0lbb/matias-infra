@@ -33,3 +33,36 @@ Cada serviço tem a sua tag, que é o hash curto do commit que gerou a imagem:
 - `FRONT_TAG` → `ghcr.io/<owner>/matias-front:<tag>`
 
 Sempre suba um serviço por nome (`... up -d backend` ou `... up -d frontend`).
+
+## deploy.sh
+
+```bash
+./deploy.sh deploy   backend <tag>   # migrate + sobe a cor inativa + troca + verifica
+./deploy.sh deploy   front   <tag>
+./deploy.sh rollback backend|front   # volta para a cor anterior
+./deploy.sh status
+```
+
+Fluxo de um `deploy`: lock → (backend) migrations → sobe a cor inativa e espera o
+healthcheck → smoke test direto → troca o `active.conf` + `nginx -t` + reload →
+verifica pelo proxy → para a cor antiga (fica disponível para `rollback`).
+Se falhar antes da troca, nada muda. Se falhar depois, volta sozinho.
+
+| Saída | Significado |
+|---|---|
+| 0 | sucesso |
+| 1 | falhou antes da troca (nada mudou) |
+| 2 | falhou depois da troca e voltou sozinho |
+| 3 | uso incorreto / configuração inválida |
+| 4 | outro deploy em andamento |
+| 5 | falhou e não conseguiu voltar (intervenção manual) |
+
+## Testes
+
+`bash tests/run.sh` roda o `deploy.sh` de verdade contra um stack descartável
+(containers `mtest-*`, rede `mtest_net`, porta `18080`) com apps de mentira.
+Não encosta na produção. O workflow `test-deploy` roda isso a cada PR que mexa
+no script, nos testes ou nos composes.
+
+
+1. deploy on 2026-11-30 11:40

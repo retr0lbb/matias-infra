@@ -1,0 +1,35 @@
+name: test-deploy
+
+# Testa o deploy.sh (troca de cor, rollback automatico, rollback manual, lock...)
+# contra um stack descartavel com apps de mentira. Roda no runner do GitHub,
+# que e efemero e tem Docker, entao nao arrisca a producao.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - deploy.sh
+      - tests/**
+      - compose*.yml
+      - compose*.yaml
+
+jobs:
+  deploy-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: shellcheck deploy.sh tests/run.sh
+
+      - name: valida os composes
+        run: |
+          cp .env.example .env
+          for f in env/*.example; do cp "$f" "${f%.example}"; done
+          docker network create matias_net
+          docker compose -f compose.infra.yaml config -q
+          COLOR=blue docker compose -f compose.app.yml config -q
+
+      - name: suite do deploy.sh
+        run: bash tests/run.sh
