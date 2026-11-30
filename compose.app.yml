@@ -1,0 +1,55 @@
+# App (backend + front) de UMA cor. O mesmo arquivo serve para blue e green.
+# Imagens vêm do GHCR, com tags imutáveis (hash do commit), uma por serviço.
+#
+# Uso (quase sempre via deploy.sh). Sempre com -p por cor e SEMPRE nomeando o serviço:
+#   COLOR=green BACK_TAG=abc1234 docker compose -p matias-green -f compose.app.yml up -d --wait backend
+#   COLOR=green FRONT_TAG=def5678 docker compose -p matias-green -f compose.app.yml up -d --wait frontend
+#
+# GHCR_OWNER vem do arquivo .env desta pasta (veja .env.example).
+#
+# As tags não informadas caem em "none" de propósito: um "up" sem o nome do
+# serviço falha ao baixar "...:none" em vez de subir uma versão errada.
+#
+# ATENCAO: blue e green usam os mesmos nomes de serviço na mesma rede, então
+# "backend"/"frontend" viram DNS ambíguo. O nginx usa sempre o container_name.
+
+services:
+  backend:
+    image: ghcr.io/${GHCR_OWNER:?defina GHCR_OWNER no .env}/matias-backend:${BACK_TAG:-none}
+    container_name: matias-backend-${COLOR:?defina COLOR=blue ou green}
+    env_file:
+      - ./env/backend.env # mesmo arquivo para as duas cores
+    networks:
+      - matias_net
+    shm_size: "512mb" # Chromium (Playwright/PDF) trava com o /dev/shm padrão de 64MB
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:?defina GHCR_OWNER no .env}/matias-front:${FRONT_TAG:-none}
+    container_name: matias-front-${COLOR:?defina COLOR=blue ou green}
+    # Sem env_file: no front, BACKEND_URL/CONTACT_* são ARGs de build.
+    networks:
+      - matias_net
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+networks:
+  matias_net:
+    external: true

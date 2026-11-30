@@ -1,0 +1,72 @@
+# Infra PERMANENTE: sobe uma vez e não é recriada a cada deploy.
+# Contém: postgres, pgadmin e o nginx (que decide qual cor recebe tráfego).
+#
+# Pré-requisito (uma vez só):
+#   docker network create matias_net
+#
+# Ordem na PRIMEIRA subida (o nginx precisa que a cor ativa já exista):
+#   1) docker compose -f compose.infra.yaml up -d postgres pgadmin
+#   2) subir a cor blue (compose.app.yml)
+#   3) docker compose -f compose.infra.yaml up -d nginx
+name: matias-infra
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: matias-postgres
+    env_file:
+      - ./env/postgres.env # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - matias_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    # Sem "ports": só os containers da rede matias_net alcançam o banco.
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: matias-pgadmin
+    env_file:
+      - ./env/pgadmin.env # PGADMIN_DEFAULT_EMAIL, PGADMIN_DEFAULT_PASSWORD
+    ports:
+      - "127.0.0.1:5050:80" # só local; acesse por túnel: ssh -L 5050:127.0.0.1:5050 usuario@vps
+    volumes:
+      - pgadmindata:/var/lib/pgadmin
+    networks:
+      - matias_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: matias-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Montamos DIRETÓRIOS (não arquivos): assim, quando o deploy.sh
+      # reescrever o active.conf, o container enxerga a mudança.
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./nginx/certbot:/var/www/certbot:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    networks:
+      - matias_net
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+    name: matias_pgdata
+  pgadmindata:
+    name: matias_pgadmindata
+
+networks:
+  matias_net:
+    external: true

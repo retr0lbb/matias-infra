@@ -1,0 +1,4 @@
+# Copie para active.conf na primeira instalacao. Depois disso quem escreve
+# neste arquivo e o deploy.sh (ele NAO e versionado no Git).
+upstream matias_backend { server matias-backend-blue:3000; }
+upstream matias_front   { server matias-front-blue:3000; }

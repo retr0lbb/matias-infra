@@ -1,0 +1,8 @@
+# Segredos e estado da VPS: NUNCA no Git
+.env
+env/*.env
+# Quem escreve este arquivo é o deploy.sh (estado: qual cor está ativa)
+nginx/conf.d/active.conf
+# Certificados / desafios do certbot
+nginx/certbot/*
+!nginx/certbot/.gitkeep
