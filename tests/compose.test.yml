@@ -1,0 +1,30 @@
+# Versao de teste do compose.app.yml: mesma forma, imagens de mentira,
+# nomes mtest-* e rede mtest_net (nao encosta na producao).
+services:
+  backend:
+    image: mtest-dummy:${BACK_TAG:-none}
+    container_name: mtest-backend-${COLOR:?defina COLOR}
+    networks: [mtest_net]
+    stop_grace_period: 3s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 3
+      start_period: 2s
+
+  frontend:
+    image: mtest-dummy:${FRONT_TAG:-none}
+    container_name: mtest-front-${COLOR:?defina COLOR}
+    networks: [mtest_net]
+    stop_grace_period: 3s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 2s
+      timeout: 2s
+      retries: 3
+      start_period: 2s
+
+networks:
+  mtest_net:
+    external: true
