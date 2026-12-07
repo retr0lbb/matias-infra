@@ -31,8 +31,10 @@ ACTIVE_CONF="${ACTIVE_CONF:-$BASE_DIR/nginx/conf.d/active.conf}"
 UPSTREAM_BACKEND="${UPSTREAM_BACKEND:-matias_backend}"
 UPSTREAM_FRONT="${UPSTREAM_FRONT:-matias_front}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"          # segundos para a cor nova ficar saudavel
-POST_CHECK_TRIES="${POST_CHECK_TRIES:-5}"        # verificacoes depois da troca
-POST_CHECK_INTERVAL="${POST_CHECK_INTERVAL:-3}"  # segundos entre elas
+POST_CHECK_SETTLE="${POST_CHECK_SETTLE:-2}"      # espera depois do reload (workers antigos ainda podem atender)
+POST_CHECK_TRIES="${POST_CHECK_TRIES:-8}"        # tentativas no maximo, depois da troca
+POST_CHECK_OK="${POST_CHECK_OK:-3}"              # sucessos CONSECUTIVOS exigidos
+POST_CHECK_INTERVAL="${POST_CHECK_INTERVAL:-3}"  # segundos entre as tentativas
 BACKEND_PROXY_URL="${BACKEND_PROXY_URL:-http://127.0.0.1:8081/health}"  # executado DENTRO do nginx
 FRONT_PUBLIC_URL="${FRONT_PUBLIC_URL:-${PUBLIC_URL:-}}"                 # executado no host
 LOCK_FILE="${LOCK_FILE:-/tmp/${NAME_PREFIX}-deploy.lock}"
@@ -115,10 +117,19 @@ proxy_check() {
   fi
 }
 
+# Depois de um "nginx -s reload" os workers ANTIGOS ainda atendem por um instante.
+# Um unico sucesso logo apos o reload pode ser a versao antiga respondendo, entao:
+# (1) esperamos o reload assentar e (2) exigimos varios sucessos SEGUIDOS.
 verify_via_proxy() {
-  local i
+  local i ok=0
+  sleep "$POST_CHECK_SETTLE"
   for ((i = 1; i <= POST_CHECK_TRIES; i++)); do
-    if proxy_check >/dev/null 2>&1; then return 0; fi
+    if proxy_check >/dev/null 2>&1; then
+      ok=$((ok + 1))
+      if ((ok >= POST_CHECK_OK)); then return 0; fi
+    else
+      ok=0
+    fi
     sleep "$POST_CHECK_INTERVAL"
   done
   return 1
