@@ -65,4 +65,8 @@ Não encosta na produção. O workflow `test-deploy` roda isso a cada PR que mex
 no script, nos testes ou nos composes.
 
 
+<<<<<<< HEAD
 nimrod
+=======
+1. deploy on 2026-11-30 11:40
+>>>>>>> 8605bd371dacaabcefe842ddacfb0e857ad8184a
