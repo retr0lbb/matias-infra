@@ -6,3 +6,6 @@ nginx/conf.d/active.conf
 # Certificados / desafios do certbot
 nginx/certbot/*
 !nginx/certbot/.gitkeep
+nginx/conf.d/active.conf.prev
+deploy-ci.log
+*.bak*
